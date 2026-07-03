@@ -2,7 +2,7 @@ import os
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-from database.database import listar_produtos, listar_historico
+from database.database import listar_produtos, listar_historico, buscar_produto
 from services.usuario_services import login
 from services.produto_service import cadastrar_produto
 from services.movimentacao_service import entrada_produto, saida_produto
@@ -158,6 +158,73 @@ class TelaBase(tk.Frame):
         botao_secundario(
             self.corpo, "Voltar ao menu", lambda: self.app.mostrar(TelaMenu)
         ).pack(pady=(14, 0))
+
+
+class SeletorProduto(tk.Frame):
+    """Busca de produto por nome, tipo ou tag, com lista para escolher o resultado."""
+
+    def __init__(self, parent):
+        super().__init__(parent, bg=COR_BRANCO)
+
+        linha_busca = tk.Frame(self, bg=COR_BRANCO)
+        linha_busca.pack(fill="x")
+        tk.Label(
+            linha_busca,
+            text="Produto:",
+            font=(FONTE, 10),
+            fg=COR_TEXTO,
+            bg=COR_BRANCO,
+        ).pack(side="left", padx=(0, 12))
+        self.entry_termo = ttk.Entry(linha_busca, width=26, font=(FONTE, 10))
+        self.entry_termo.pack(side="left")
+        self.entry_termo.bind("<Return>", lambda evento: self.buscar())
+        botao_secundario(linha_busca, "Buscar", self.buscar).pack(side="left", padx=(10, 0))
+
+        colunas = ("id", "nome", "tipo", "tag", "quantidade")
+        self.tree = ttk.Treeview(
+            self,
+            columns=colunas,
+            show="headings",
+            style="Pontual.Treeview",
+            height=4,
+        )
+        for coluna, titulo, largura in zip(
+            colunas,
+            ("ID", "Nome", "Tipo", "Tag", "Qtd"),
+            (40, 150, 120, 90, 50),
+        ):
+            self.tree.heading(coluna, text=titulo)
+            self.tree.column(coluna, width=largura, anchor="w")
+        self.tree.pack(fill="x", pady=(10, 0))
+
+    def buscar(self):
+        termo = self.entry_termo.get().strip()
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+        try:
+            produtos = buscar_produto(termo)
+        except Exception as erro:
+            messagebox.showerror("Erro na busca", str(erro))
+            return
+        if not produtos:
+            messagebox.showinfo("Busca", "Nenhum produto foi encontrado")
+            return
+        for produto in produtos:
+            self.tree.insert("", "end", values=produto)
+        if len(produtos) == 1:
+            unico = self.tree.get_children()[0]
+            self.tree.selection_set(unico)
+
+    def id_selecionado(self):
+        selecao = self.tree.selection()
+        if not selecao:
+            return None
+        return int(self.tree.item(selecao[0], "values")[0])
+
+    def limpar(self):
+        self.entry_termo.delete(0, tk.END)
+        for item in self.tree.get_children():
+            self.tree.delete(item)
 
 
 class TelaLogin(tk.Frame):
@@ -350,7 +417,8 @@ class TelaEntrada(TelaBase):
         self.titulo("Registrar Entrada", cor=COR_VERDE)
 
         form = self.card()
-        self.entry_id_produto = self.campo(form, "ID do Produto:", 0)
+        self.seletor = SeletorProduto(form)
+        self.seletor.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 10))
         self.entry_quantidade = self.campo(form, "Quantidade:", 1)
 
         botao_primario(
@@ -360,16 +428,19 @@ class TelaEntrada(TelaBase):
 
     def ao_mostrar(self):
         super().ao_mostrar()
-        self.entry_id_produto.delete(0, tk.END)
+        self.seletor.limpar()
         self.entry_quantidade.delete(0, tk.END)
-        self.entry_id_produto.focus_set()
+        self.seletor.entry_termo.focus_set()
 
     def registrar(self):
+        id_produto = self.seletor.id_selecionado()
+        if id_produto is None:
+            messagebox.showerror("Erro", "Busque o produto pelo nome e selecione um na lista")
+            return
         try:
-            id_produto = int(self.entry_id_produto.get().strip())
             quantidade = int(self.entry_quantidade.get().strip())
         except ValueError:
-            messagebox.showerror("Erro", "ID do produto e quantidade devem ser numeros inteiros")
+            messagebox.showerror("Erro", "Quantidade deve ser um numero inteiro")
             return
 
         id_usuario = self.app.usuario[0]
@@ -389,7 +460,8 @@ class TelaSaida(TelaBase):
         self.titulo("Registrar Saída", cor=COR_VERMELHO)
 
         form = self.card()
-        self.entry_id_produto = self.campo(form, "ID do Produto:", 0)
+        self.seletor = SeletorProduto(form)
+        self.seletor.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 10))
         self.entry_quantidade = self.campo(form, "Quantidade:", 1)
         self.entry_destino = self.campo(form, "Destino/Finalidade:", 2)
 
@@ -400,17 +472,20 @@ class TelaSaida(TelaBase):
 
     def ao_mostrar(self):
         super().ao_mostrar()
-        self.entry_id_produto.delete(0, tk.END)
+        self.seletor.limpar()
         self.entry_quantidade.delete(0, tk.END)
         self.entry_destino.delete(0, tk.END)
-        self.entry_id_produto.focus_set()
+        self.seletor.entry_termo.focus_set()
 
     def registrar(self):
+        id_produto = self.seletor.id_selecionado()
+        if id_produto is None:
+            messagebox.showerror("Erro", "Busque o produto pelo nome e selecione um na lista")
+            return
         try:
-            id_produto = int(self.entry_id_produto.get().strip())
             quantidade = int(self.entry_quantidade.get().strip())
         except ValueError:
-            messagebox.showerror("Erro", "ID do produto e quantidade devem ser numeros inteiros")
+            messagebox.showerror("Erro", "Quantidade deve ser um numero inteiro")
             return
         destino_finalidade = self.entry_destino.get().strip()
 
@@ -515,7 +590,7 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Estoque - Pontual Telecom")
-        self.geometry("920x640")
+        self.geometry("940x760")
         self.configure(bg=COR_FUNDO)
         self.usuario = None
 
