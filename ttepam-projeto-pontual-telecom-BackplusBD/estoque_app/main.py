@@ -21,7 +21,11 @@ def testar_cadastrar_produto():
     nome_produto=input("Qual o nome do produto? ")
     tipo_produto=input("Qual o tipo do produto? ")
     tag_produto=input("Digite a tag do produto: ")
-    quantidade_inicial_produto=int(input("Digite a quantidade inicial do produto: "))
+    try:
+        quantidade_inicial_produto=int(input("Digite a quantidade inicial do produto: "))
+    except ValueError:
+        print("Erro: a quantidade deve ser um número inteiro")
+        return
     try:
         produto=cadastrar_produto(nome_produto, tipo_produto, tag_produto, quantidade_inicial_produto, usuario_logado[0])
         print(f"Produto '{nome_produto}' foi cadastrado com sucesso!")
@@ -46,7 +50,7 @@ def testar_entrada():
     else:
         print("Foram encontrados vários produtos: ")
         for produto in produtos:
-            print(f"- Nome: {produto[1]} - Tipo: {produto[2]} - Quantidade: {produto[3]}")
+            print(f"- Nome: {produto[1]} - Tipo: {produto[2]} - Quantidade: {produto[4]}")
         nome_digitado = input("Digite o nome completo do produto: ")
         for produto in produtos:
             if produto[1].lower() == nome_digitado.lower():
@@ -56,7 +60,11 @@ def testar_entrada():
         print("produto não encontrado!")
         return
 
-    quantidade = int(input("Quantidade de entrada: "))
+    try:
+        quantidade = int(input("Quantidade de entrada: "))
+    except ValueError:
+        print("Erro: a quantidade deve ser um número inteiro")
+        return
     try:
          entrada_produto(usuario_logado[0], id_produto, quantidade)
          print("Entrada registrada com sucesso!")
@@ -80,7 +88,7 @@ def testar_saida():
     else:
         print("Foram encontrados varios produtos:")
         for produto in produtos:
-            print(f"- Nome: {produto[1]} - Tipo: {produto[2]} - Quantidade: {produto[3]}")
+            print(f"- Nome: {produto[1]} - Tipo: {produto[2]} - Quantidade: {produto[4]}")
         nome_digitado = input("Digite o nome completo do produto: ")
         for produto in produtos:
            if produto[1].lower() == nome_digitado.lower():
@@ -90,7 +98,11 @@ def testar_saida():
         print("Nenhum produto foi encontrado!")
         return
                
-    quantidade = int(input("Quantidade que vai sair: "))
+    try:
+        quantidade = int(input("Quantidade que vai sair: "))
+    except ValueError:
+        print("Erro: a quantidade deve ser um número inteiro")
+        return
     destino_final = input("Para onde o produto esta indo? ")
     try:
         saida_produto(id_produto, usuario_logado[0], quantidade, destino_final)
