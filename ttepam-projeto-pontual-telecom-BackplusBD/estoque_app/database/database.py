@@ -155,6 +155,20 @@ def excluir_produto(id_produto,usuario_logado):
         conexao.commit()
         conexao.close()
 
+def buscar_produto_por_id(id_produto):
+        conexao = conectar()
+        cursor = conexao.cursor()
+        cursor.execute(
+                """
+                SELECT id_produto, nome, tipo, tag, quantidade
+                FROM produtos WHERE id_produto = ?
+                """,
+                (id_produto,)
+        )
+        produto = cursor.fetchone()
+        conexao.close()
+        return produto
+
 #MOVIMENTACOES DO SISTEMA
 def registrar_movimentacao(id_produto, id_usuario, tipo, quantidade, destino_finalidade=None):
         if tipo not in ("entrada","saida"):
