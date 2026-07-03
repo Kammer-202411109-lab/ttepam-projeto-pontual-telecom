@@ -1,48 +1,99 @@
 from services.usuario_services import login
 from services.produto_service import cadastrar_produto
 from services.movimentacao_service import (entrada_produto,saida_produto)
-from database.database import (criar_tabelas, listar_historico, listar_produtos)
+from database.database import (criar_tabelas, listar_historico, listar_produtos, buscar_produto)
 
+usuario_logado = None
 def testar_login():
+    global usuario_logado
     login_digitado = input("Login: ")
     senha_digitada = input("Senha: ")
     try:
-        usuario = login(login_digitado, senha_digitada)
-        print(f"Bem-vindo {usuario[1]}")
+        usuario_logado = login(login_digitado, senha_digitada)
+        print(f"Bem-vindo {usuario_logado[1]}")
     except ValueError as erro:
         print(f"Erro: {erro}")
 
 def testar_cadastrar_produto():
+    if usuario_logado is None:
+        print("Faça login primeiro")
+        return
     nome_produto=input("Qual o nome do produto? ")
     tipo_produto=input("Qual o tipo do produto? ")
     tag_produto=input("Digite a tag do produto: ")
     quantidade_inicial_produto=int(input("Digite a quantidade inicial do produto: "))
-    id_usuario = int(input("ID do usuário: "))
     try:
-        produto=cadastrar_produto(nome_produto, tipo_produto, tag_produto, quantidade_inicial_produto, id_usuario)
+        produto=cadastrar_produto(nome_produto, tipo_produto, tag_produto, quantidade_inicial_produto, usuario_logado[0])
         print(f"Produto '{nome_produto}' foi cadastrado com sucesso!")
         print(f"Id do produto: {produto}")
     except ValueError as erro:
         print(f"Erro: {erro}")
 
 def testar_entrada():
-    id_usuario = int(input("ID do usuário: "))
-    id_produto = int(input("ID do produto: "))
+
+    if usuario_logado is None:
+        print("Faça login primeiro")
+        return
+    id_produto = None
+    termo = (input("Nome do produto: "))
+    produtos = buscar_produto(termo)
+    if not produtos:
+        print("Nenhum produto foi encontrado")
+        return
+    if len(produtos) == 1:
+        produto = produtos[0]
+        id_produto = produto[0]
+    else:
+        print("Foram encontrados vários produtos: ")
+        for produto in produtos:
+            print(f"- Nome: {produto[1]} - Tipo: {produto[2]} - Quantidade: {produto[3]}")
+        nome_digitado = input("Digite o nome completo do produto: ")
+        for produto in produtos:
+            if produto[1].lower() == nome_digitado.lower():
+                id_produto = produto[0]
+                break
+    if id_produto is None:
+        print("produto não encontrado!")
+        return
+
     quantidade = int(input("Quantidade de entrada: "))
     try:
-         entrada_produto(id_usuario, id_produto, quantidade)
+         entrada_produto(usuario_logado[0], id_produto, quantidade)
          print("Entrada registrada com sucesso!")
 
     except ValueError as erro:
         print(f"Erro: {erro}")
 
 def testar_saida():
-    id_produto = int(input("ID do Produto: "))
-    id_usuario = int(input("ID do Usuário: "))
+    if usuario_logado is None:
+        print("Faça login primeiro")
+        return
+    id_produto = None
+    termo = input("Nome do produto: ")
+    produtos = buscar_produto(termo)
+    if not produtos:
+        print("Nenhum produto foi encontrado!")
+        return
+    if len(produtos) == 1:
+        produto = produtos[0]
+        id_produto = produto[0]
+    else:
+        print("Foram encontrados varios produtos:")
+        for produto in produtos:
+            print(f"- Nome: {produto[1]} - Tipo: {produto[2]} - Quantidade: {produto[3]}")
+        nome_digitado = input("Digite o nome completo do produto: ")
+        for produto in produtos:
+           if produto[1].lower() == nome_digitado.lower():
+               id_produto = produto[0]
+               break
+    if id_produto is None:
+        print("Nenhum produto foi encontrado!")
+        return
+               
     quantidade = int(input("Quantidade que vai sair: "))
     destino_final = input("Para onde o produto esta indo? ")
     try:
-        saida_produto(id_produto, id_usuario, quantidade, destino_final)
+        saida_produto(id_produto, usuario_logado[0], quantidade, destino_final)
         print("Saida realizada com sucesso!")
     except ValueError as erro:
         print(f"Erro: {erro}")
