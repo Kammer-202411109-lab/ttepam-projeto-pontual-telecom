@@ -1,5 +1,5 @@
 import sqlite3
-
+#Commit de testes
 
 NOME_BANCO = "estoque.db" # nome dado ao banco de dados da aplicacao
 
